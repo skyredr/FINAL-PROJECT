@@ -1,8 +1,10 @@
 from datetime import timedelta
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.contrib.staticfiles import finders
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -62,6 +64,12 @@ class CertiFlowTests(TestCase):
             response,
             f"{reverse('login')}?next={reverse('dashboard')}",
         )
+
+    def test_static_assets_are_collectable_for_vercel(self):
+        self.assertEqual(settings.STATIC_URL, "/static/")
+        self.assertIsNotNone(settings.STATIC_ROOT)
+        self.assertTrue(finders.find("css/site.css"))
+        self.assertTrue(finders.find("images/ua-seal.png"))
 
     def test_login_form_is_not_cached_and_accepts_its_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
