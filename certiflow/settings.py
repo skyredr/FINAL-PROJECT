@@ -8,15 +8,29 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "django-insecure-local-development-only",
 )
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
-ALLOWED_HOSTS = [
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_URL"))
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG",
+    "false" if IS_VERCEL else "true",
+).lower() == "true"
+configured_hosts = [
     host.strip()
     for host in os.environ.get(
         "DJANGO_ALLOWED_HOSTS",
-        "127.0.0.1,localhost",
+        "127.0.0.1,localhost,final-project-gilt-eta.vercel.app",
     ).split(",")
     if host.strip()
 ]
+vercel_hosts = [
+    os.environ[name].strip()
+    for name in (
+        "VERCEL_URL",
+        "VERCEL_PROJECT_PRODUCTION_URL",
+        "VERCEL_BRANCH_URL",
+    )
+    if os.environ.get(name, "").strip()
+]
+ALLOWED_HOSTS = list(dict.fromkeys([*configured_hosts, *vercel_hosts]))
 
 INSTALLED_APPS = [
     "django.contrib.admin",

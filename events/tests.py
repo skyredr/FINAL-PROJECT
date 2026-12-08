@@ -52,6 +52,17 @@ class CertiFlowTests(TestCase):
             f"{reverse('login')}?next={reverse('dashboard')}",
         )
 
+    def test_vercel_production_hostname_is_allowed(self):
+        response = self.client.get(
+            reverse("dashboard"),
+            HTTP_HOST="final-project-gilt-eta.vercel.app",
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('dashboard')}",
+        )
+
     def test_login_form_is_not_cached_and_accepts_its_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         response = client.get(reverse("login"))
