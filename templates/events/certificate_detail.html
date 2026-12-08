@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Digital certificate · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="certificate-wrap">
+  <article class="certificate-card">
+    <div class="certificate-inner">
+      <img class="brand-seal brand-seal-lg mb-3" src="{% static 'images/ua-seal.png' %}" alt="University of the Assumption seal">
+      <p class="eyebrow mb-2">UA CERTIFLOW · CERTIFICATE OF PARTICIPATION</p>
+      <h1 class="h2 fw-bold mb-3">Certificate of Completion</h1>
+      <p class="text-secondary mb-1">This certifies that</p>
+      <div class="recipient-name">{{ certificate.registration.user.get_full_name|default:certificate.registration.user.username }}</div>
+      <p class="text-secondary mb-2">successfully attended</p>
+      <h2 class="h4 fw-semibold mb-4">{{ certificate.registration.seminar.title }}</h2>
+      <div class="certificate-meta">
+        <div><span class="small text-secondary d-block">ISSUED</span><strong>{{ certificate.issued_at|date:"F j, Y" }}</strong></div>
+        <div><span class="small text-secondary d-block">CERTIFICATE CODE</span><strong>{{ certificate.certificate_code }}</strong></div>
+      </div>
+      <button class="btn btn-outline-primary mt-4 d-print-none" type="button" onclick="window.print()">Print certificate</button>
+    </div>
+  </article>
+  <div class="text-center mt-3"><a class="small text-decoration-none" href="{% url 'registration_list' %}">← Back to my registrations</a></div>
+</div>
+{% endblock %}

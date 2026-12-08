@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Log in · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-card">
+    <img class="brand-seal brand-seal-lg mb-3" src="{% static 'images/ua-seal.png' %}" alt="University of the Assumption seal">
+    <p class="eyebrow mb-2">WELCOME TO CERTIFLOW</p>
+    <h1 class="h3 fw-bold mb-2">Sign in to continue</h1>
+    <p class="text-secondary mb-4">Manage your seminars, registrations, and certificates.</p>
+    {% if form.errors %}
+      <div class="alert alert-danger" role="alert">Your username or password was incorrect. Please try again.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.username.id_for_label }}">UA email address</label>
+        {{ form.username }}
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+      </div>
+      <p class="text-end small mt-n3 mb-3"><a href="{% url 'password_reset' %}">Forgot password?</a></p>
+      <button class="btn btn-primary w-100 py-2" type="submit">Log in</button>
+    </form>
+    <p class="text-center small text-secondary mt-3 mb-0">New to UA CertiFlow? <a href="{% url 'signup' %}">Create a UA account</a></p>
+  </section>
+</div>
+{% endblock %}

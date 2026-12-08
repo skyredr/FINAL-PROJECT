@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Form expired · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-card">
+    <p class="eyebrow mb-2">SECURITY CHECK</p>
+    <h1 class="h3 fw-bold mb-2">This form needs to be refreshed</h1>
+    <p class="text-secondary mb-4">For your protection, the form’s security token must be current. Go back, reload the form, and submit it again. If you were resetting your password, reopen the link from your email.</p>
+    <div class="d-grid gap-2">
+      <a class="btn btn-primary" href="{% url 'login' %}">Go to login</a>
+      <a class="btn btn-outline-primary" href="{% url 'password_reset' %}">Start password reset again</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

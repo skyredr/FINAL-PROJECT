@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div>
+    <p class="eyebrow mb-2">YOUR WORKSPACE</p>
+    <h1 class="h2 fw-bold mb-1">Dashboard</h1>
+    <p class="text-secondary mb-0">A quick overview of your seminar activity.</p>
+  </div>
+  {% if can_manage_registrations %}
+    <a class="btn btn-primary" href="{% url 'registration_create' %}">Create registration <span aria-hidden="true">→</span></a>
+  {% else %}
+    <a class="btn btn-primary" href="{% url 'seminar_list' %}">Browse seminars <span aria-hidden="true">→</span></a>
+  {% endif %}
+</div>
+{% if role_pending %}
+  <div class="alert alert-info" role="status">Your requested staff role is waiting for administrator approval. Registration management will be available after approval.</div>
+{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-4">
+    <div class="stat-card"><span class="stat-icon">01</span><div class="text-secondary small">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</div><div class="stat-value">{{ registration_count }}</div></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-4">
+    <div class="stat-card"><span class="stat-icon stat-icon-gold">02</span><div class="text-secondary small">Certificates issued</div><div class="stat-value">{{ certificate_count }}</div></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-4">
+    <div class="stat-card"><span class="stat-icon">03</span><div class="text-secondary small">Seminars I organize</div><div class="stat-value">{{ my_seminar_count }}</div></div>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="content-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><p class="eyebrow mb-1">DISCOVER</p><h2 class="h5 fw-bold mb-0">Upcoming seminars</h2></div>
+        <a class="small fw-semibold text-decoration-none" href="{% url 'seminar_list' %}">View all</a>
+      </div>
+      {% for seminar in upcoming_seminars %}
+        <div class="list-row">
+          <div class="date-tile"><span>{{ seminar.starts_at|date:"M" }}</span><strong>{{ seminar.starts_at|date:"d" }}</strong></div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ seminar.title }}</div>
+            <div class="small text-secondary">{{ seminar.starts_at|date:"D, M j · g:i A" }} · {{ seminar.venue }}</div>
+          </div>
+          {% if can_manage_registrations %}
+            <a class="btn btn-sm btn-light border" href="{% url 'registration_create' %}">Register student</a>
+          {% else %}
+            <a class="btn btn-sm btn-light border" href="{% url 'registration_create' %}">Register</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="empty-state mb-0">
+          No upcoming seminars yet.
+          {% if can_manage_seminars %}Create one to get started.{% endif %}
+        </p>
+      {% endfor %}
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="content-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><p class="eyebrow mb-1">RECENT ACTIVITY</p><h2 class="h5 fw-bold mb-0">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</h2></div>
+        <a class="small fw-semibold text-decoration-none" href="{% url 'registration_list' %}">View all</a>
+      </div>
+      {% for registration in my_registrations %}
+        <div class="list-row">
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ registration.seminar.title }}</div>
+            <div class="small text-secondary">{{ registration.seminar.starts_at|date:"M j, Y" }}</div>
+          </div>
+          <span class="badge rounded-pill text-bg-light">{{ registration.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty-state mb-0">Your registrations will show up here.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

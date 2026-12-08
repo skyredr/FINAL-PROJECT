@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Seminars · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div><p class="eyebrow mb-2">LEARN TOGETHER</p><h1 class="h2 fw-bold mb-1">Seminars</h1><p class="text-secondary mb-0">{% if can_manage_seminars %}Browse and manage seminars.{% else %}Browse available seminars.{% endif %}</p></div>
+  <div class="d-flex gap-2">
+    {% if can_manage_registrations %}
+      <a class="btn btn-outline-primary" href="{% url 'registration_create' %}">Create registration</a>
+    {% else %}
+      <a class="btn btn-outline-primary" href="{% url 'registration_create' %}">Register for a seminar</a>
+    {% endif %}
+    {% if can_manage_seminars %}
+      <a class="btn btn-primary" href="{% url 'seminar_create' %}">Create seminar</a>
+    {% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  {% for seminar in seminars %}
+    <div class="col-md-6 col-xl-4">
+      <article class="content-card seminar-card h-100">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+          <span class="badge rounded-pill badge-soft">{{ seminar.starts_at|date:"M j, Y" }}</span>
+          {% if seminar.created_by_id == user.id %}<span class="small text-secondary">Created by you</span>{% endif %}
+        </div>
+        <h2 class="h5 fw-bold">{{ seminar.title }}</h2>
+        <p class="text-secondary small seminar-description">{{ seminar.description|truncatewords:24 }}</p>
+        <div class="small text-secondary mb-1"><span class="detail-dot">◷</span> {{ seminar.starts_at|date:"D, M j · g:i A" }}</div>
+        <div class="small text-secondary mb-3"><span class="detail-dot">⌖</span> {{ seminar.venue }}</div>
+        <div class="d-flex justify-content-between small mb-3">
+          <span>{{ seminar.registration_count }} / {{ seminar.capacity }} registered</span>
+          <span>{{ seminar.seats_remaining }} seats left</span>
+        </div>
+        <div class="d-flex gap-2 mt-auto">
+          {% if can_manage_registrations %}
+            <a class="btn btn-primary btn-sm flex-grow-1" href="{% url 'registration_create' %}">Register student</a>
+          {% else %}
+            <a class="btn btn-primary btn-sm flex-grow-1" href="{% url 'registration_create' %}">Register for seminar</a>
+          {% endif %}
+          {% if can_manage_seminars %}
+            <a class="btn btn-light border btn-sm" href="{% url 'seminar_update' seminar.pk %}">Edit</a>
+            <a class="btn btn-outline-danger btn-sm" href="{% url 'seminar_delete' seminar.pk %}">Delete</a>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="content-card empty-state">No seminars found.{% if can_manage_seminars %} Create the first one.{% endif %}</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

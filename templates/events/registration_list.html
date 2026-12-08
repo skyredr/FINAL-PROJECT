@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My registrations · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div><p class="eyebrow mb-2">YOUR SEMINARS</p><h1 class="h2 fw-bold mb-1">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</h1><p class="text-secondary mb-0">Review seminar registrations and attendance status.</p></div>
+  {% if can_manage_registrations %}
+    <a class="btn btn-primary" href="{% url 'registration_create' %}">Create registration</a>
+  {% endif %}
+</div>
+<section class="content-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr>{% if can_manage_registrations %}<th class="ps-4">Student</th>{% endif %}<th class="{% if not can_manage_registrations %}ps-4{% endif %}">Seminar</th><th>Date</th><th>Status</th><th class="text-end pe-4">Actions</th></tr></thead>
+      <tbody>
+      {% for registration in registrations %}
+        <tr>
+          {% if can_manage_registrations %}
+            <td class="ps-4">
+              <div class="fw-semibold">{{ registration.user.get_full_name|default:registration.user.username }}</div>
+              <div class="small text-secondary">
+                {% if registration.user.student_profile.student_id %}Student ID: {{ registration.user.student_profile.student_id }}{% else %}Student ID not set{% endif %}
+              </div>
+            </td>
+          {% endif %}
+          <td class="{% if not can_manage_registrations %}ps-4{% endif %}"><div class="fw-semibold">{{ registration.seminar.title }}</div><div class="small text-secondary">{{ registration.seminar.venue }}</div></td>
+          <td>{{ registration.seminar.starts_at|date:"M j, Y · g:i A" }}</td>
+          <td><span class="badge rounded-pill text-bg-light">{{ registration.get_status_display }}</span></td>
+          <td class="text-end pe-4">
+            {% if registration.status == "attended" and registration.user_id == user.id %}
+              <form class="d-inline" method="post" action="{% url 'certificate_issue' registration.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Get certificate</button></form>
+            {% endif %}
+            {% if can_manage_registrations %}
+              <a class="btn btn-sm btn-light border" href="{% url 'registration_update' registration.pk %}">Edit</a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'registration_delete' registration.pk %}">Delete</a>
+            {% elif registration.user_id == user.id %}
+              <a class="btn btn-sm btn-light border" href="{% url 'registration_delete' registration.pk %}">Cancel</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td class="p-4 text-secondary" colspan="{% if can_manage_registrations %}5{% else %}4{% endif %}">{% if can_manage_registrations %}No student registrations yet.{% else %}You have no registrations yet.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

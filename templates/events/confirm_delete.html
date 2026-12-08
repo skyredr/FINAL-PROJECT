@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Confirm action · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="form-shell">
+  <div class="content-card">
+    <p class="eyebrow mb-2">PLEASE CONFIRM</p>
+    <h1 class="h3 fw-bold">Are you sure?</h1>
+    <p class="text-secondary">This will permanently remove <strong>{{ object }}</strong>. This action cannot be undone.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="btn btn-danger" type="submit">Confirm delete</button>
+      <a class="btn btn-light border" href="{% url cancel_url %}">Keep it</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

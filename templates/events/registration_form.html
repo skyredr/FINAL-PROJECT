@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · UA CertiFlow{% endblock %}
+{% block content %}
+<div class="form-shell">
+  <div class="mb-4"><a class="small text-decoration-none" href="{% url 'registration_list' %}">← Back to registrations</a><p class="eyebrow mt-4 mb-2">{% if can_manage_registrations %}REGISTRATION MANAGEMENT{% else %}SEMINAR REGISTRATION{% endif %}</p><h1 class="h2 fw-bold mb-1">{{ page_title }}</h1><p class="text-secondary mb-0">{% if can_manage_registrations %}Select a student and an upcoming seminar.{% else %}Choose an upcoming seminar to save your seat.{% endif %} Availability updates automatically.</p></div>
+  <form method="post" class="content-card" id="registration-form">
+    {% csrf_token %}
+    {% if not can_manage_registrations %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="student-id-display">Student ID</label>
+        <input id="student-id-display" class="form-control" value="{{ student_id|default:'Not set on your account' }}" readonly>
+      </div>
+    {% endif %}
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == "user" %}
+          {% if has_students %}
+            <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select" required>
+              <option value="">Choose a student</option>
+              {% for student in field.field.queryset %}
+                <option value="{{ student.pk }}" {% if field.value|stringformat:"s" == student.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ student.get_full_name|default:student.username }} — Student ID: {{ student.student_profile.student_id }}
+                </option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <select id="{{ field.id_for_label }}" class="form-select" disabled>
+              <option>No students with Student IDs are available</option>
+            </select>
+            <div class="form-text">Add student profiles and numeric Student IDs in Django Admin before creating registrations.</div>
+          {% endif %}
+        {% elif field.name == "seminar" %}
+          {% if has_available_seminars %}
+            <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select" required>
+              <option value="">Choose a seminar</option>
+              {% for seminar in field.field.queryset %}
+                <option value="{{ seminar.pk }}" data-availability-url="{% url 'seminar_availability_api' seminar.pk %}" {% if field.value|stringformat:"s" == seminar.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ seminar.title }} — {{ seminar.starts_at|date:"M j, Y · g:i A" }}
+                </option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <select id="{{ field.id_for_label }}" class="form-select" disabled>
+              <option>No upcoming seminars available</option>
+            </select>
+            <div class="form-text">
+              No upcoming seminars are available.
+              {% if can_manage_seminars %}<a href="{% url 'seminar_create' %}">Create a seminar</a>{% endif %}
+            </div>
+          {% endif %}
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <p class="small text-secondary" id="availability-message" aria-live="polite">Select a seminar to check its remaining seats.</p>
+    <div class="d-flex gap-2 pt-2">
+      {% if has_available_seminars and has_students %}
+        <button class="btn btn-primary" type="submit">{% if can_manage_registrations %}Save registration{% else %}Register for seminar{% endif %}</button>
+      {% else %}
+        <button class="btn btn-primary" type="submit" disabled>Save registration</button>
+      {% endif %}
+      <a class="btn btn-light border" href="{% url 'registration_list' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (() => {
+    const seminarSelect = document.getElementById("id_seminar");
+    const message = document.getElementById("availability-message");
+    if (!seminarSelect || !message) return;
+
+    async function updateAvailability() {
+      const option = seminarSelect.selectedOptions[0];
+      const availabilityUrl = option && option.dataset.availabilityUrl;
+      if (!availabilityUrl) {
+        message.textContent = "Select a seminar to check its remaining seats.";
+        return;
+      }
+
+      message.textContent = "Checking seat availability…";
+      try {
+        const response = await fetch(availabilityUrl, {
+          headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) throw new Error("Availability request failed.");
+        const seminar = await response.json();
+        message.textContent = `${seminar.seats_remaining} of ${seminar.capacity} seats available.`;
+      } catch (error) {
+        message.textContent = "Could not load seat availability. Please try again.";
+      }
+    }
+
+    seminarSelect.addEventListener("change", updateAvailability);
+    updateAvailability();
+  })();
+</script>
+{% endblock %}
