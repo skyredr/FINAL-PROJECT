@@ -40,6 +40,8 @@ class StudentProfile(models.Model):
     def save(self, *args, **kwargs):
         if self.student_id == "":
             self.student_id = None
+        if self.role == self.Role.STUDENT:
+            self.role_approved = True
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -50,6 +52,7 @@ class Seminar(models.Model):
     title = models.CharField(max_length=150)
     description = models.TextField()
     starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField(default=timezone.now)
     venue = models.CharField(max_length=200)
     capacity = models.PositiveIntegerField()
     created_by = models.ForeignKey(
@@ -73,6 +76,10 @@ class Seminar(models.Model):
     @property
     def is_upcoming(self):
         return self.starts_at > timezone.now()
+
+    @property
+    def has_finished(self):
+        return timezone.now() >= self.ends_at
 
 
 class Registration(models.Model):

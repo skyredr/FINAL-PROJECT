@@ -9,7 +9,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Registration, Seminar, StudentProfile
+from .models import Certificate, Registration, Seminar, StudentProfile
 
 
 class CertiFlowTests(TestCase):
@@ -133,6 +133,71 @@ class CertiFlowTests(TestCase):
             ).exists()
         )
 
+    def test_seminar_card_register_button_posts_directly(self):
+        self.client.force_login(self.user)
+
+        list_response = self.client.get(reverse("seminar_list"))
+
+        self.assertContains(
+            list_response,
+            f'<input type="hidden" name="seminar" value="{self.seminar.pk}">',
+            html=True,
+        )
+
+        register_response = self.client.post(
+            reverse("registration_create"),
+            {"seminar": self.seminar.pk},
+        )
+        self.assertRedirects(register_response, reverse("registration_list"))
+
+        list_response = self.client.get(reverse("seminar_list"))
+        self.assertContains(list_response, "Registered")
+
+    def test_registration_displays_registered_date_and_time(self):
+        registration = Registration.objects.create(
+            user=self.user,
+            seminar=self.seminar,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("registration_list"))
+
+        self.assertContains(response, "Registered at")
+        self.assertContains(
+            response,
+            registration.registered_at.strftime("%m/%d/%Y"),
+        )
+
+    def test_manager_can_mark_attendance_and_issue_certificate(self):
+        registration = Registration.objects.create(
+            user=self.user,
+            seminar=self.seminar,
+        )
+        manager = self.create_staff_user(StudentProfile.Role.OFFICER)
+        self.client.force_login(manager)
+
+        update_response = self.client.post(
+            reverse("registration_update", args=[registration.pk]),
+            {
+                "user": self.user.pk,
+                "seminar": self.seminar.pk,
+                "status": Registration.Status.ATTENDED,
+            },
+        )
+
+        self.assertRedirects(update_response, reverse("registration_list"))
+        registration.refresh_from_db()
+        self.assertEqual(registration.status, Registration.Status.ATTENDED)
+
+        issue_response = self.client.post(
+            reverse("certificate_issue", args=[registration.pk])
+        )
+        certificate = Certificate.objects.get(registration=registration)
+        self.assertRedirects(
+            issue_response,
+            reverse("certificate_detail", args=[certificate.pk]),
+        )
+
     def test_student_does_not_see_create_registration_link(self):
         self.client.force_login(self.user)
 
@@ -188,6 +253,9 @@ class CertiFlowTests(TestCase):
         starts_at = timezone.localtime(
             timezone.now() + timedelta(days=7)
         ).strftime("%Y-%m-%dT%H:%M")
+        ends_at = timezone.localtime(
+            timezone.now() + timedelta(days=7, hours=2)
+        ).strftime("%Y-%m-%dT%H:%M")
         self.client.force_login(dean)
 
         response = self.client.post(
@@ -196,6 +264,7 @@ class CertiFlowTests(TestCase):
                 "title": "Open to Everyone",
                 "description": "A seminar for every UA role.",
                 "starts_at": starts_at,
+                "ends_at": ends_at,
                 "venue": "Main Hall",
                 "capacity": 30,
             },
@@ -445,3 +514,82 @@ class CertiFlowTests(TestCase):
         self.assertContains(response, "Student registrations")
         self.assertContains(response, "student")
         self.assertContains(response, "2013000122")
+
+    def test_officer_teacher_and_dean_can_self_register(self):
+        for role in (
+            StudentProfile.Role.OFFICER,
+            StudentProfile.Role.TEACHER,
+            StudentProfile.Role.DEAN,
+        ):
+            with self.subTest(role=role):
+                participant = self.create_staff_user(role)
+                seminar = Seminar.objects.create(
+                    title=f"{role.title()} Seminar",
+                    description="A seminar open to every approved role.",
+                    starts_at=timezone.now() + timedelta(days=10),
+                    venue="Hall",
+                    capacity=20,
+                    created_by=participant,
+                )
+                self.client.force_login(participant)
+
+                response = self.client.post(
+                    reverse("registration_create"),
+                    {"seminar": seminar.pk},
+                )
+
+                self.assertRedirects(response, reverse("registration_list"))
+                self.assertTrue(
+                    Registration.objects.filter(
+                        user=participant,
+                        seminar=seminar,
+                    ).exists()
+                )
+
+    def test_attended_participant_can_issue_and_view_certificate(self):
+        registration = Registration.objects.create(
+            user=self.user,
+            seminar=self.seminar,
+            status=Registration.Status.ATTENDED,
+        )
+        self.client.force_login(self.user)
+
+        list_response = self.client.get(reverse("registration_list"))
+        self.assertContains(list_response, "Get certificate")
+        dashboard_response = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard_response, "Get certificate")
+
+        response = self.client.post(
+            reverse("certificate_issue", args=[registration.pk])
+        )
+
+        certificate = Certificate.objects.get(registration=registration)
+        self.assertRedirects(
+            response,
+            reverse("certificate_detail", args=[certificate.pk]),
+        )
+        detail_response = self.client.get(
+            reverse("certificate_detail", args=[certificate.pk])
+        )
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(detail_response, "Certificate of Completion")
+        self.assertContains(detail_response, "Student")
+
+    def test_manager_can_issue_certificate_for_attended_participant(self):
+        registration = Registration.objects.create(
+            user=self.user,
+            seminar=self.seminar,
+            status=Registration.Status.ATTENDED,
+        )
+        manager = self.create_staff_user(StudentProfile.Role.DEAN)
+        self.client.force_login(manager)
+
+        response = self.client.post(
+            reverse("certificate_issue", args=[registration.pk])
+        )
+
+        certificate = Certificate.objects.get(registration=registration)
+        self.assertRedirects(
+            response,
+            reverse("certificate_detail", args=[certificate.pk]),
+        )

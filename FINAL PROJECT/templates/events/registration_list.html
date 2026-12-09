@@ -10,7 +10,7 @@
 <section class="content-card p-0 overflow-hidden">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
-      <thead><tr>{% if can_manage_registrations %}<th class="ps-4">Student</th>{% endif %}<th class="{% if not can_manage_registrations %}ps-4{% endif %}">Seminar</th><th>Date</th><th>Status</th><th class="text-end pe-4">Actions</th></tr></thead>
+      <thead><tr>{% if can_manage_registrations %}<th class="ps-4">Student</th>{% endif %}<th class="{% if not can_manage_registrations %}ps-4{% endif %}">Seminar</th><th>Seminar date</th><th>Registered at</th><th>Status</th><th class="text-end pe-4">Actions</th></tr></thead>
       <tbody>
       {% for registration in registrations %}
         <tr>
@@ -23,11 +23,19 @@
             </td>
           {% endif %}
           <td class="{% if not can_manage_registrations %}ps-4{% endif %}"><div class="fw-semibold">{{ registration.seminar.title }}</div><div class="small text-secondary">{{ registration.seminar.venue }}</div></td>
-          <td>{{ registration.seminar.starts_at|date:"M j, Y · g:i A" }}</td>
+          <td>
+            <div>{{ registration.seminar.starts_at|date:"M j, Y · g:i A" }}</div>
+            <div class="small text-secondary">Finish: {{ registration.seminar.ends_at|date:"m/d/Y · g:i A" }}</div>
+          </td>
+          <td>{{ registration.registered_at|date:"m/d/Y · g:i A" }}</td>
           <td><span class="badge rounded-pill text-bg-light">{{ registration.get_status_display }}</span></td>
           <td class="text-end pe-4">
-            {% if registration.status == "attended" and registration.user_id == user.id %}
-              <form class="d-inline" method="post" action="{% url 'certificate_issue' registration.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Get certificate</button></form>
+            {% if registration.status == "attended" %}
+              {% if registration.certificate %}
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'certificate_detail' registration.certificate.pk %}">View certificate</a>
+              {% elif registration.user_id == user.id or can_manage_registrations %}
+                <form class="d-inline" method="post" action="{% url 'certificate_issue' registration.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Get certificate</button></form>
+              {% endif %}
             {% endif %}
             {% if can_manage_registrations %}
               <a class="btn btn-sm btn-light border" href="{% url 'registration_update' registration.pk %}">Edit</a>
@@ -38,7 +46,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td class="p-4 text-secondary" colspan="{% if can_manage_registrations %}5{% else %}4{% endif %}">{% if can_manage_registrations %}No student registrations yet.{% else %}You have no registrations yet.{% endif %}</td></tr>
+        <tr><td class="p-4 text-secondary" colspan="{% if can_manage_registrations %}6{% else %}5{% endif %}">{% if can_manage_registrations %}No student registrations yet.{% else %}You have no registrations yet.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

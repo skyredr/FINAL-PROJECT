@@ -8,6 +8,7 @@ def serialize_seminar(seminar):
         "title": seminar.title,
         "description": seminar.description,
         "starts_at": seminar.starts_at.isoformat(),
+        "ends_at": seminar.ends_at.isoformat(),
         "venue": seminar.venue,
         "capacity": seminar.capacity,
         "registered_count": registered_count,

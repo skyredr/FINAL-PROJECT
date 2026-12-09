@@ -20,11 +20,15 @@
       <article class="content-card seminar-card h-100">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
           <span class="badge rounded-pill badge-soft">{{ seminar.starts_at|date:"M j, Y" }}</span>
+          {% if seminar.has_finished %}
+            <span class="badge rounded-pill text-bg-secondary">Finished</span>
+          {% endif %}
           {% if seminar.created_by_id == user.id %}<span class="small text-secondary">Created by you</span>{% endif %}
         </div>
         <h2 class="h5 fw-bold">{{ seminar.title }}</h2>
         <p class="text-secondary small seminar-description">{{ seminar.description|truncatewords:24 }}</p>
-        <div class="small text-secondary mb-1"><span class="detail-dot">◷</span> {{ seminar.starts_at|date:"D, M j · g:i A" }}</div>
+        <div class="small text-secondary mb-1"><span class="detail-dot">◷</span> Starts: {{ seminar.starts_at|date:"D, M j · g:i A" }}</div>
+        <div class="small text-secondary mb-3"><span class="detail-dot">■</span> Finish time: {{ seminar.ends_at|date:"D, M j · g:i A" }}</div>
         <div class="small text-secondary mb-3"><span class="detail-dot">⌖</span> {{ seminar.venue }}</div>
         <div class="d-flex justify-content-between small mb-3">
           <span>{{ seminar.registration_count }} / {{ seminar.capacity }} registered</span>
@@ -32,9 +36,17 @@
         </div>
         <div class="d-flex gap-2 mt-auto">
           {% if can_manage_registrations %}
-            <a class="btn btn-primary btn-sm flex-grow-1" href="{% url 'registration_create' %}">Register student</a>
+            <a class="btn btn-primary btn-sm flex-grow-1" href="{% url 'registration_create' %}">Register participant</a>
+          {% elif seminar.is_registered_by_user %}
+            <button class="btn btn-success btn-sm flex-grow-1" type="button" disabled>
+              Registered {{ seminar.user_registered_at|date:"m/d/Y · g:i A" }}
+            </button>
           {% else %}
-            <a class="btn btn-primary btn-sm flex-grow-1" href="{% url 'registration_create' %}">Register for seminar</a>
+            <form method="post" action="{% url 'registration_create' %}" class="flex-grow-1">
+              {% csrf_token %}
+              <input type="hidden" name="seminar" value="{{ seminar.pk }}">
+              <button class="btn btn-primary btn-sm w-100" type="submit">Register for seminar</button>
+            </form>
           {% endif %}
           {% if can_manage_seminars %}
             <a class="btn btn-light border btn-sm" href="{% url 'seminar_update' seminar.pk %}">Edit</a>

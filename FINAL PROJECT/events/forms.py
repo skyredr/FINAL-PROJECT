@@ -95,10 +95,18 @@ class SeminarForm(forms.ModelForm):
             attrs={"type": "datetime-local"},
         ),
     )
+    ends_at = forms.DateTimeField(
+        label="Finish time",
+        input_formats=["%Y-%m-%dT%H:%M"],
+        widget=forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M",
+            attrs={"type": "datetime-local"},
+        ),
+    )
 
     class Meta:
         model = Seminar
-        fields = ["title", "description", "starts_at", "venue", "capacity"]
+        fields = ["title", "description", "starts_at", "ends_at", "venue", "capacity"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
             "capacity": forms.NumberInput(attrs={"min": 1}),
@@ -115,11 +123,22 @@ class SeminarForm(forms.ModelForm):
             raise forms.ValidationError("Choose a date and time in the future.")
         return starts_at
 
+    def clean(self):
+        cleaned_data = super().clean()
+        starts_at = cleaned_data.get("starts_at")
+        ends_at = cleaned_data.get("ends_at")
+        if starts_at and ends_at:
+            if ends_at <= starts_at:
+                raise forms.ValidationError(
+                    "Finish time must be after the start time."
+                )
+        return cleaned_data
+
 
 class RegistrationForm(forms.ModelForm):
     class Meta:
         model = Registration
-        fields = ["user", "seminar"]
+        fields = ["user", "seminar", "status"]
 
     def __init__(self, *args, user, **kwargs):
         self.requesting_user = user
@@ -127,24 +146,31 @@ class RegistrationForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         if self.can_register_for_others:
-            students = get_user_model().objects.filter(
+            participants = get_user_model().objects.filter(
                 is_active=True,
-                student_profile__role=StudentProfile.Role.STUDENT,
                 student_profile__student_id__isnull=False,
             ).select_related("student_profile").order_by("username")
-            self.fields["user"].queryset = students
-            self.fields["user"].label = "Student"
+            self.fields["user"].queryset = participants
+            self.fields["user"].label = "Participant"
             self.fields["user"].widget.attrs["class"] = "form-select"
+            self.fields["user"].required = False
+            self.fields["status"].widget.attrs["class"] = "form-select"
+            self.fields["status"].label = "Attendance status"
+            self.fields["status"].required = False
+            self.fields["status"].initial = Registration.Status.REGISTERED
 
-            def student_label(student):
+            def participant_label(participant):
+                profile = participant.student_profile
                 return (
-                    f"{student.get_full_name() or student.username} "
-                    f"— Student ID: {student.student_profile.student_id}"
+                    f"{participant.get_full_name() or participant.username} "
+                    f"— {profile.get_role_display()} "
+                    f"— Student ID: {profile.student_id}"
                 )
 
-            self.fields["user"].label_from_instance = student_label
+            self.fields["user"].label_from_instance = participant_label
         else:
             self.fields.pop("user")
+            self.fields.pop("status")
 
         seminars = Seminar.objects.filter(starts_at__gt=timezone.now())
         if self.instance.pk:
@@ -155,7 +181,7 @@ class RegistrationForm(forms.ModelForm):
 
     def clean_seminar(self):
         seminar = self.cleaned_data["seminar"]
-        student = self.cleaned_data.get("user", self.requesting_user)
+        student = self.cleaned_data.get("user") or self.requesting_user
         existing = Registration.objects.filter(user=student, seminar=seminar)
         if self.instance.pk:
             existing = existing.exclude(pk=self.instance.pk)
@@ -171,11 +197,10 @@ class RegistrationForm(forms.ModelForm):
 
     def save(self, commit=True):
         registration = super().save(commit=False)
-        registration.user = (
-            self.cleaned_data["user"]
-            if self.can_register_for_others
-            else self.requesting_user
-        )
+        selected_user = self.cleaned_data.get("user") if self.can_register_for_others else None
+        registration.user = selected_user or self.requesting_user
+        if not self.cleaned_data.get("status"):
+            registration.status = Registration.Status.REGISTERED
         if commit:
             registration.save()
         return registration

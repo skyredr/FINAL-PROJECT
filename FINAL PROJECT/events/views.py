@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Subquery
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -44,13 +44,22 @@ def signup(request):
     return render(request, "registration/signup.html", {"form": form})
 
 
+@never_cache
 @login_required
 def dashboard(request):
     manager = can_manage_registrations(request.user)
-    registrations = Registration.objects.select_related("seminar", "user")
+    registrations = Registration.objects.select_related(
+        "seminar",
+        "user",
+        "certificate",
+    )
     if not manager:
         registrations = registrations.filter(user=request.user)
-    certificates = Certificate.objects.all()
+    certificates = Certificate.objects.select_related(
+        "registration",
+        "registration__seminar",
+        "registration__user",
+    )
     if not manager:
         certificates = certificates.filter(registration__user=request.user)
     profile = StudentProfile.objects.filter(user=request.user).first()
@@ -62,6 +71,7 @@ def dashboard(request):
         ).order_by("starts_at")[:5],
         "my_registrations": registrations.order_by("-registered_at")[:5],
         "my_seminar_count": Seminar.objects.filter(created_by=request.user).count(),
+        "my_certificates": certificates.order_by("-issued_at")[:5],
         "can_manage_registrations": manager,
         "can_manage_seminars": can_manage_seminars(request.user),
         "role_pending": bool(
@@ -75,8 +85,25 @@ def dashboard(request):
 
 @login_required
 def seminar_list(request):
-    seminars = Seminar.objects.select_related("created_by").annotate(
-        registration_count=Count("registrations")
+    seminars = (
+        Seminar.objects.select_related("created_by")
+        .annotate(registration_count=Count("registrations"))
+        .annotate(
+            is_registered_by_user=Exists(
+                Registration.objects.filter(
+                    seminar=OuterRef("pk"),
+                    user=request.user,
+                )
+            )
+        )
+        .annotate(
+            user_registered_at=Subquery(
+                Registration.objects.filter(
+                    seminar=OuterRef("pk"),
+                    user=request.user,
+                ).values("registered_at")[:1]
+            )
+        )
     )
     return render(
         request,
@@ -156,6 +183,7 @@ def registration_list(request):
         "seminar",
         "user",
         "user__student_profile",
+        "certificate",
     )
     if not manager:
         registrations = registrations.filter(user=request.user)
@@ -265,23 +293,37 @@ def certificate_issue(request, pk):
     if request.method != "POST":
         return redirect("registration_list")
     registration = get_object_or_404(
-        Registration,
+        Registration.objects.select_related("seminar", "user", "user__student_profile"),
         pk=pk,
-        user=request.user,
         status=Registration.Status.ATTENDED,
     )
+    if (
+        registration.user_id != request.user.pk
+        and not can_manage_registrations(request.user)
+    ):
+        return HttpResponseForbidden(
+            "You can only issue a certificate for your own attended registration."
+        )
     certificate, _ = Certificate.objects.get_or_create(registration=registration)
-    messages.success(request, "Your digital certificate is ready.")
+    messages.success(request, "The digital certificate is ready.")
     return redirect("certificate_detail", pk=certificate.pk)
 
 
 @login_required
 def certificate_detail(request, pk):
     certificate = get_object_or_404(
-        Certificate.objects.select_related("registration__seminar", "registration__user"),
+        Certificate.objects.select_related(
+            "registration__seminar",
+            "registration__user",
+            "registration__user__student_profile",
+        ),
         pk=pk,
-        registration__user=request.user,
     )
+    if (
+        certificate.registration.user_id != request.user.pk
+        and not can_manage_registrations(request.user)
+    ):
+        return HttpResponseForbidden("You cannot view this certificate.")
     return render(request, "events/certificate_detail.html", {"certificate": certificate})
 
 

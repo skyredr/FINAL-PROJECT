@@ -27,6 +27,22 @@
     <div class="stat-card"><span class="stat-icon">03</span><div class="text-secondary small">Seminars I organize</div><div class="stat-value">{{ my_seminar_count }}</div></div>
   </div>
 </div>
+{% if my_certificates %}
+<section class="content-card mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div><p class="eyebrow mb-1">DIGITAL CERTIFICATES</p><h2 class="h5 fw-bold mb-0">My certificates</h2></div>
+  </div>
+  {% for certificate in my_certificates %}
+    <div class="list-row">
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold text-truncate">{{ certificate.registration.seminar.title }}</div>
+        <div class="small text-secondary">Certificate code: {{ certificate.certificate_code }}</div>
+      </div>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'certificate_detail' certificate.pk %}">View certificate</a>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
 <div class="row g-4">
   <div class="col-lg-7">
     <section class="content-card h-100">
@@ -39,10 +55,10 @@
           <div class="date-tile"><span>{{ seminar.starts_at|date:"M" }}</span><strong>{{ seminar.starts_at|date:"d" }}</strong></div>
           <div class="flex-grow-1 min-w-0">
             <div class="fw-semibold text-truncate">{{ seminar.title }}</div>
-            <div class="small text-secondary">{{ seminar.starts_at|date:"D, M j · g:i A" }} · {{ seminar.venue }}</div>
+            <div class="small text-secondary">{{ seminar.starts_at|date:"D, M j · g:i A" }}–{{ seminar.ends_at|date:"g:i A" }} · {{ seminar.venue }}</div>
           </div>
           {% if can_manage_registrations %}
-            <a class="btn btn-sm btn-light border" href="{% url 'registration_create' %}">Register student</a>
+            <a class="btn btn-sm btn-light border" href="{% url 'registration_create' %}">Register participant</a>
           {% else %}
             <a class="btn btn-sm btn-light border" href="{% url 'registration_create' %}">Register</a>
           {% endif %}
@@ -66,8 +82,21 @@
           <div class="flex-grow-1 min-w-0">
             <div class="fw-semibold text-truncate">{{ registration.seminar.title }}</div>
             <div class="small text-secondary">{{ registration.seminar.starts_at|date:"M j, Y" }}</div>
+            <div class="small text-secondary">Registered {{ registration.registered_at|date:"m/d/Y · g:i A" }}</div>
           </div>
-          <span class="badge rounded-pill text-bg-light">{{ registration.get_status_display }}</span>
+            <div class="d-flex flex-column align-items-end gap-2">
+              <span class="badge rounded-pill text-bg-light">{{ registration.get_status_display }}</span>
+              {% if registration.status == "attended" %}
+                {% if registration.certificate %}
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'certificate_detail' registration.certificate.pk %}">View certificate</a>
+                {% elif registration.user_id == user.id %}
+                  <form method="post" action="{% url 'certificate_issue' registration.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Get certificate</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </div>
         </div>
       {% empty %}
         <p class="empty-state mb-0">Your registrations will show up here.</p>

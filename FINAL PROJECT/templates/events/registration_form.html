@@ -2,7 +2,7 @@
 {% block title %}{{ page_title }} · UA CertiFlow{% endblock %}
 {% block content %}
 <div class="form-shell">
-  <div class="mb-4"><a class="small text-decoration-none" href="{% url 'registration_list' %}">← Back to registrations</a><p class="eyebrow mt-4 mb-2">{% if can_manage_registrations %}REGISTRATION MANAGEMENT{% else %}SEMINAR REGISTRATION{% endif %}</p><h1 class="h2 fw-bold mb-1">{{ page_title }}</h1><p class="text-secondary mb-0">{% if can_manage_registrations %}Select a student and an upcoming seminar.{% else %}Choose an upcoming seminar to save your seat.{% endif %} Availability updates automatically.</p></div>
+<div class="mb-4"><a class="small text-decoration-none" href="{% url 'registration_list' %}">← Back to registrations</a><p class="eyebrow mt-4 mb-2">{% if can_manage_registrations %}REGISTRATION MANAGEMENT{% else %}SEMINAR REGISTRATION{% endif %}</p><h1 class="h2 fw-bold mb-1">{{ page_title }}</h1><p class="text-secondary mb-0">{% if can_manage_registrations %}Select a participant and an upcoming seminar.{% else %}Choose an upcoming seminar to save your seat.{% endif %} Availability updates automatically.</p></div>
   <form method="post" class="content-card" id="registration-form">
     {% csrf_token %}
     {% if not can_manage_registrations %}
@@ -16,11 +16,11 @@
         <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
         {% if field.name == "user" %}
           {% if has_students %}
-            <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select" required>
-              <option value="">Choose a student</option>
+            <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select">
+              <option value="">Choose a participant</option>
               {% for student in field.field.queryset %}
                 <option value="{{ student.pk }}" {% if field.value|stringformat:"s" == student.pk|stringformat:"s" %}selected{% endif %}>
-                  {{ student.get_full_name|default:student.username }} — Student ID: {{ student.student_profile.student_id }}
+                  {{ student.get_full_name|default:student.username }} — {{ student.student_profile.get_role_display }} — Student ID: {{ student.student_profile.student_id }}
                 </option>
               {% endfor %}
             </select>
@@ -36,7 +36,7 @@
               <option value="">Choose a seminar</option>
               {% for seminar in field.field.queryset %}
                 <option value="{{ seminar.pk }}" data-availability-url="{% url 'seminar_availability_api' seminar.pk %}" {% if field.value|stringformat:"s" == seminar.pk|stringformat:"s" %}selected{% endif %}>
-                  {{ seminar.title }} — {{ seminar.starts_at|date:"M j, Y · g:i A" }}
+                  {{ seminar.title }} — {{ seminar.starts_at|date:"M j, Y · g:i A" }} to {{ seminar.ends_at|date:"g:i A" }}
                 </option>
               {% endfor %}
             </select>
