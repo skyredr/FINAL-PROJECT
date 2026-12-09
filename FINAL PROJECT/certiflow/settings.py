@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+import secrets
+import tempfile
 import dj_database_url
 
 
@@ -7,9 +9,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
-    "django-insecure-local-development-only",
-)
+    "",
+).strip()
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_URL"))
+if not SECRET_KEY:
+    SECRET_KEY = (
+        secrets.token_urlsafe(50)
+        if IS_VERCEL
+        else "django-insecure-local-development-only"
+    )
 DEBUG = os.environ.get(
     "DJANGO_DEBUG",
     "false" if IS_VERCEL else "true",
@@ -84,10 +92,16 @@ if DATABASE_URL:
         )
     }
 else:
+    # Vercel's temporary storage is writable but is discarded between instances.
+    database_path = (
+        Path(tempfile.gettempdir()) / "certiflow.sqlite3"
+        if IS_VERCEL
+        else BASE_DIR / "db.sqlite3"
+    )
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": database_path,
         }
     }
 
