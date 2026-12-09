@@ -1,5 +1,6 @@
 from datetime import timedelta
 from urllib.parse import urlparse
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -13,6 +14,35 @@ from .models import Certificate, Registration, Seminar, StudentProfile
 
 
 class CertiFlowTests(TestCase):
+    def test_vercel_sqlite_schema_migrates_once_before_request(self):
+        from certiflow import middleware
+
+        middleware._schema_ready = False
+        get_response = lambda request: request
+        try:
+            with patch.object(settings, "IS_VERCEL", True), patch.object(
+                settings,
+                "DATABASES",
+                {
+                    "default": {
+                        "ENGINE": "django.db.backends.sqlite3",
+                        "NAME": ":memory:",
+                    }
+                },
+            ), patch("certiflow.middleware.call_command") as call_command:
+                middleware_instance = middleware.VercelSQLiteSchemaMiddleware(
+                    get_response
+                )
+
+                self.assertEqual(middleware_instance("response"), "response")
+                self.assertEqual(middleware_instance("response"), "response")
+
+                call_command.assert_called_once_with(
+                    "migrate", interactive=False, verbosity=0
+                )
+        finally:
+            middleware._schema_ready = False
+
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             username="student",
