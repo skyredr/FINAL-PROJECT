@@ -360,6 +360,50 @@ class CertiFlowTests(TestCase):
         self.assertContains(response, "Student ID: 2013000122")
         self.assertContains(response, 'name="user"')
 
+    def test_manager_registration_form_includes_staff_without_student_ids(self):
+        manager = self.create_staff_user(StudentProfile.Role.DEAN)
+        participants = []
+        for role in (
+            StudentProfile.Role.OFFICER,
+            StudentProfile.Role.TEACHER,
+            StudentProfile.Role.DEAN,
+        ):
+            participant = get_user_model().objects.create_user(
+                username=f"{role}-without-id",
+                password="test-password-123",
+            )
+            StudentProfile.objects.create(
+                user=participant,
+                role=role,
+                role_approved=True,
+            )
+            participants.append((participant, role))
+
+        self.client.force_login(manager)
+        response = self.client.get(reverse("registration_create"))
+
+        for participant, role in participants:
+            self.assertContains(
+                response,
+                f"{participant.username} — {role.label} — Student ID not set",
+            )
+
+        response = self.client.post(
+            reverse("registration_create"),
+            {
+                "user": participants[0][0].pk,
+                "seminar": self.seminar.pk,
+            },
+        )
+
+        self.assertRedirects(response, reverse("registration_list"))
+        self.assertTrue(
+            Registration.objects.filter(
+                user=participants[0][0],
+                seminar=self.seminar,
+            ).exists()
+        )
+
     def test_registration_form_explains_when_no_upcoming_seminars_exist(self):
         self.client.force_login(self.create_staff_user())
         self.seminar.delete()
@@ -541,7 +585,7 @@ class CertiFlowTests(TestCase):
 
         response = self.client.get(reverse("registration_list"))
 
-        self.assertContains(response, "Student registrations")
+        self.assertContains(response, "Seminar registrations")
         self.assertContains(response, "student")
         self.assertContains(response, "2013000122")
 

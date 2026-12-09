@@ -2,7 +2,7 @@
 {% block title %}My registrations · UA CertiFlow{% endblock %}
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-  <div><p class="eyebrow mb-2">YOUR SEMINARS</p><h1 class="h2 fw-bold mb-1">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</h1><p class="text-secondary mb-0">Review seminar registrations and attendance status.</p></div>
+  <div><p class="eyebrow mb-2">YOUR SEMINARS</p><h1 class="h2 fw-bold mb-1">{% if can_manage_registrations %}Seminar registrations{% else %}My registrations{% endif %}</h1><p class="text-secondary mb-0">Review seminar registrations and attendance status.</p></div>
   {% if can_manage_registrations %}
     <a class="btn btn-primary" href="{% url 'registration_create' %}">Create registration</a>
   {% endif %}
@@ -46,7 +46,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td class="p-4 text-secondary" colspan="{% if can_manage_registrations %}6{% else %}5{% endif %}">{% if can_manage_registrations %}No student registrations yet.{% else %}You have no registrations yet.{% endif %}</td></tr>
+        <tr><td class="p-4 text-secondary" colspan="{% if can_manage_registrations %}6{% else %}5{% endif %}">{% if can_manage_registrations %}No registrations yet.{% else %}You have no registrations yet.{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

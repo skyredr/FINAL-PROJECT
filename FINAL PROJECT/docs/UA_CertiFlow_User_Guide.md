@@ -72,12 +72,12 @@ Students can register themselves:
 3. Check the available seats and select **Register for seminar**.
 4. Open **My registrations** to see the seminar and registration status.
 
-Approved Officers, Teachers, Deans, and administrators can also register a student on their behalf:
+Approved Officers, Teachers, Deans, and administrators can register students or staff on their behalf:
 
-1. Open **Seminars** or **Student registrations**, then select **Create registration**.
-2. Select a student. The list includes the student's account name and Student ID.
+1. Open **Seminars** or **Seminar registrations**, then select **Create registration**.
+2. Select a participant. The list includes student and staff accounts, their role, and their Student ID when one is set.
 3. Choose an upcoming seminar and select **Save registration**.
-4. Review the record in **Student registrations**.
+4. Review the record in **Seminar registrations**.
 
 Each student can register only once for a particular seminar. Registration is blocked if the seminar is full. Students can cancel their own registrations; approved staff can edit and delete registrations.
 

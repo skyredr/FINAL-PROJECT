@@ -208,7 +208,7 @@ def registration_create(request):
         else:
             messages.success(request, "You are registered for the seminar.")
         return redirect("registration_list")
-    has_students = (
+    has_participants = (
         form.fields["user"].queryset.exists()
         if manager
         else True
@@ -225,7 +225,7 @@ def registration_create(request):
                 if manager
                 else "Register for a seminar"
             ),
-            "has_students": has_students,
+            "has_participants": has_participants,
             "has_available_seminars": has_available_seminars,
             "can_manage_registrations": manager,
             "can_manage_seminars": can_manage_seminars(request.user),
@@ -255,7 +255,7 @@ def registration_update(request, pk):
         form.save()
         messages.success(request, "Registration updated.")
         return redirect("registration_list")
-    has_students = form.fields["user"].queryset.exists()
+    has_participants = form.fields["user"].queryset.exists()
     has_available_seminars = form.fields["seminar"].queryset.exists()
     return render(
         request,
@@ -263,7 +263,7 @@ def registration_update(request, pk):
         {
             "form": form,
             "page_title": "Edit registration",
-            "has_students": has_students,
+            "has_participants": has_participants,
             "has_available_seminars": has_available_seminars,
         },
     )

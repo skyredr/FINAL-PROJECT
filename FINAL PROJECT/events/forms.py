@@ -148,7 +148,7 @@ class RegistrationForm(forms.ModelForm):
         if self.can_register_for_others:
             participants = get_user_model().objects.filter(
                 is_active=True,
-                student_profile__student_id__isnull=False,
+                student_profile__isnull=False,
             ).select_related("student_profile").order_by("username")
             self.fields["user"].queryset = participants
             self.fields["user"].label = "Participant"
@@ -161,10 +161,15 @@ class RegistrationForm(forms.ModelForm):
 
             def participant_label(participant):
                 profile = participant.student_profile
+                student_id = (
+                    f"Student ID: {profile.student_id}"
+                    if profile.student_id
+                    else "Student ID not set"
+                )
                 return (
                     f"{participant.get_full_name() or participant.username} "
                     f"— {profile.get_role_display()} "
-                    f"— Student ID: {profile.student_id}"
+                    f"— {student_id}"
                 )
 
             self.fields["user"].label_from_instance = participant_label

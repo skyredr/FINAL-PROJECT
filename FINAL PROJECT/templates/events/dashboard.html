@@ -18,7 +18,7 @@
 {% endif %}
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-4">
-    <div class="stat-card"><span class="stat-icon">01</span><div class="text-secondary small">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</div><div class="stat-value">{{ registration_count }}</div></div>
+    <div class="stat-card"><span class="stat-icon">01</span><div class="text-secondary small">{% if can_manage_registrations %}Seminar registrations{% else %}My registrations{% endif %}</div><div class="stat-value">{{ registration_count }}</div></div>
   </div>
   <div class="col-12 col-sm-6 col-xl-4">
     <div class="stat-card"><span class="stat-icon stat-icon-gold">02</span><div class="text-secondary small">Certificates issued</div><div class="stat-value">{{ certificate_count }}</div></div>
@@ -74,7 +74,7 @@
   <div class="col-lg-5">
     <section class="content-card h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <div><p class="eyebrow mb-1">RECENT ACTIVITY</p><h2 class="h5 fw-bold mb-0">{% if can_manage_registrations %}Student registrations{% else %}My registrations{% endif %}</h2></div>
+        <div><p class="eyebrow mb-1">RECENT ACTIVITY</p><h2 class="h5 fw-bold mb-0">{% if can_manage_registrations %}Seminar registrations{% else %}My registrations{% endif %}</h2></div>
         <a class="small fw-semibold text-decoration-none" href="{% url 'registration_list' %}">View all</a>
       </div>
       {% for registration in my_registrations %}
